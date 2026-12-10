@@ -1,0 +1,42 @@
+# 게임 파일 자동 업로드
+# upload 브랜치에 52hz.zip을 올리면:
+#   1) 릴리스 V1.0의 52hz.zip을 새 파일로 바꾸고
+#   2) upload 브랜치를 지워서 저장소에 zip이 남지 않게 해요.
+name: Upload game to release
+
+on:
+  push:
+    branches: [upload]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upload-release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get files
+        uses: actions/checkout@v4
+
+      - name: Check zip
+        run: |
+          test -f 52hz.zip || { echo "52hz.zip이 없어요"; exit 1; }
+          ls -l 52hz.zip
+
+      - name: Replace release file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view V1.0 >/dev/null 2>&1 || gh release create V1.0 --title "V1.0" --notes "52Hz - 외로운 바다위 고래"
+          gh release upload V1.0 52hz.zip --clobber
+          gh release view V1.0 --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+      - name: Delete upload branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/upload" || true
