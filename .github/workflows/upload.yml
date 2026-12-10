@@ -1,0 +1,12 @@
+name: 새 52hz.zip 올리기
+on:
+  push:
+    branches: [exe-upload]
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: curl -fL -o 52hz.zip https://github.com/kjwinfp4001-create/apk/releases/download/game52-2/52hz.zip
+      - run: gh release upload V1.0 52hz.zip --clobber --repo "${{ github.repository }}"
